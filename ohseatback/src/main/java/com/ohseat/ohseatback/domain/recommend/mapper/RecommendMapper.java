@@ -62,6 +62,8 @@ public interface RecommendMapper {
     Long getCommentCount(Integer postId);
     // 댓글 리스트 조회
     List<CommentDomain> getCommentList(@Param("postId") Integer postId);
+    // 댓글 단건 조회 (권한 확인용)
+    CommentDomain getCommentById(@Param("commentId") Integer commentId);
     // 댓글 입력
     void putComment(Integer commenterId, Integer postId, String content);
     // 댓글 수정

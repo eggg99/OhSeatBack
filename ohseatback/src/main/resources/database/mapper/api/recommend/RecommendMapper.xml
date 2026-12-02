@@ -187,6 +187,13 @@
         WHERE p.post_id = #{postId}
     </select>
 
+    <!-- 댓글 단건 조회 (권한 확인용) -->
+    <select id="getCommentById" resultType="com.ohseat.ohseatback.domain.recommend.entity.CommentDomain">
+        SELECT *
+        FROM post_comment
+        WHERE comment_id = #{commentId}
+    </select>
+
     <!--댓글 작성 -->
     <insert id="putComment" parameterType="com.ohseat.ohseatback.domain.recommend.entity.CommentDomain">
         INSERT INTO post_comment (commenter_id, post_id, content)

@@ -11,6 +11,8 @@ import com.ohseat.ohseatback.domain.recommend.dto.CommentDTO;
 import com.ohseat.ohseatback.domain.recommend.dto.PostDTO;
 import com.ohseat.ohseatback.domain.recommend.dto.ScreenDTO;
 import com.ohseat.ohseatback.domain.recommend.mapper.RecommendMapper;
+import com.ohseat.ohseatback.exception.business.PostNotFoundException;
+import com.ohseat.ohseatback.exception.business.UnauthorizedException;
 import com.ohseat.ohseatback.security.SecurityUtil;
 import com.ohseat.ohseatback.utils.CustomPageUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -236,16 +238,24 @@ public class RecommendService {
         return dtoList;
     }
 
-    public void putComment(Integer commenterId, Integer postId, String content) {
-        recommendMapper.putComment(commenterId, postId, content);
+    public void putComment(Integer postId, String content) {
+        Integer userId = requireLoginUserId();
+        recommendMapper.putComment(userId, postId, content);
     }
 
     public void updateComment(String content, Integer commentId) {
-        // 입력한 사용자와 다른 경우 유효성 검사 처리해야함
+        Integer userId = requireLoginUserId();
+        CommentDomain comment = getCommentOrThrow(commentId);
+
+        // 댓글 수정은 작성자 본인만
+        if (!Objects.equals(comment.getCommenterId(), userId)) {
+            throw new UnauthorizedException("댓글 수정 권한이 없습니다.");
+        }
         recommendMapper.updateComment(content, commentId);
     }
 
-    public Integer putPost(Integer userId, Integer multiplexId, Integer areaId, String cinemaId, String screenId, String title, String content) {
+    public Integer putPost(Integer multiplexId, Integer areaId, String cinemaId, String screenId, String title, String content) {
+        Integer userId = requireLoginUserId();
         PostDomain domain = new PostDomain();
         domain.setAuthorId(userId);
         domain.setMultiplexId(multiplexId);
@@ -260,17 +270,21 @@ public class RecommendService {
     }
 
     public void updatePost(Integer multiplexId, Integer areaId, String cinemaId, String screenId, String title, String content, Integer postId) {
+        Integer userId = requireLoginUserId();
+        PostDomain post = getPostOrThrow(postId);
+
+        // 게시글 수정은 작성자 본인만
+        if (!Objects.equals(post.getAuthorId(), userId)) {
+            throw new UnauthorizedException("게시글 수정 권한이 없습니다.");
+        }
         recommendMapper.updatePost(multiplexId, areaId, cinemaId, screenId, title, content, postId);
     }
 
     public void deletePost(Integer postId) {
-        Integer currentUserId = SecurityUtil.getCurrentUserId();
+        Integer currentUserId = requireLoginUserId();
         String role = SecurityUtil.getCurrentUserRole();
 
-        PostDomain post = recommendMapper.getPostDetail(postId);
-        if (post == null) {
-            throw new RuntimeException("게시글 없음");
-        }
+        PostDomain post = getPostOrThrow(postId);
 
         // 관리자 / 사용자 체크
         postDeletePolicy.check(post.getAuthorId(), currentUserId, role);
@@ -279,7 +293,39 @@ public class RecommendService {
     }
 
     public void deleteComment(Integer commentId) {
+        Integer currentUserId = requireLoginUserId();
+        CommentDomain comment = getCommentOrThrow(commentId);
+
+        // 댓글 삭제는 작성자 본인 또는 관리자
+        if (!"admin".equals(SecurityUtil.getCurrentUserRole())
+                && !Objects.equals(comment.getCommenterId(), currentUserId)) {
+            throw new UnauthorizedException("댓글 삭제 권한이 없습니다.");
+        }
         recommendMapper.deleteComment(commentId);
+    }
+
+    private Integer requireLoginUserId() {
+        Integer userId = SecurityUtil.getCurrentUserId();
+        if (userId == null) {
+            throw new UnauthorizedException("로그인이 필요합니다.");
+        }
+        return userId;
+    }
+
+    private PostDomain getPostOrThrow(Integer postId) {
+        PostDomain post = recommendMapper.getPostDetail(postId);
+        if (post == null) {
+            throw new PostNotFoundException("게시글이 존재하지 않습니다.");
+        }
+        return post;
+    }
+
+    private CommentDomain getCommentOrThrow(Integer commentId) {
+        CommentDomain comment = recommendMapper.getCommentById(commentId);
+        if (comment == null) {
+            throw new PostNotFoundException("댓글이 존재하지 않습니다.");
+        }
+        return comment;
     }
 
     // 조회수 증가
