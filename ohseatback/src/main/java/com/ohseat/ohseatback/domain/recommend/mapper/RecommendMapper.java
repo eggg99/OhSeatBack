@@ -16,7 +16,11 @@ import java.util.Map;
 @Mapper
 public interface RecommendMapper {
 
-    List<CinemaDTO> getTrendingCinema();
+    // 최근 언급 많이 된 영화관 조회 (최근 7일)
+    List<CinemaDTO> getTrendingCinemaWeekly();
+
+    // 최근 언급 많이 된 영화관 조회 (전체)
+    List<CinemaDTO> getTrendingCinemaAll();
 
     // 영화관 리스트 조회
     List<CinemaEntity> getCinemaList(Integer multiplexId, Integer areaId);
@@ -29,7 +33,10 @@ public interface RecommendMapper {
             @Param("multiplexId") Integer multiplexId,
             @Param("areaId") String areaId,
             @Param("cinemaId") String cinemaId,
-            @Param("screenId") String screenId
+            @Param("screenId") String screenId,
+            @Param("orderType") String orderType,
+            @Param("offset") int offset,
+            @Param("size") int size
     );
 
     long countPosts(
