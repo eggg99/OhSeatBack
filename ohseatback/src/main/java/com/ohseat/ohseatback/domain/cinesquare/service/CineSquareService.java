@@ -209,6 +209,19 @@ public class CineSquareService {
 
     // 댓글 삭제
     public void deleteComment(Integer commentId) {
+        Integer userId = SecurityUtil.getCurrentUserId();
+        if (userId == null)
+            throw new UnauthorizedException("로그인이 필요합니다.");
+
+        CommentDomain comment = cineSquareRepository.getCommentById(commentId);
+        if (comment == null)
+            throw new PostNotFoundException("댓글이 존재하지 않습니다.");
+
+        // 댓글 삭제는 작성자 본인 또는 관리자
+        if (!"admin".equals(SecurityUtil.getCurrentUserRole())
+                && !Objects.equals(comment.getCommenterId(), userId))
+            throw new UnauthorizedException("댓글 삭제 권한이 없습니다.");
+
         cineSquareRepository.deleteComment(commentId);
     }
 

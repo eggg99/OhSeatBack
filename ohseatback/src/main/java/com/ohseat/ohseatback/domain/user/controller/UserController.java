@@ -121,9 +121,14 @@ public class UserController {
      * @return user
      */
     // 토큰 필요
+    // 요청 파라미터 userId는 하위 호환을 위해 받기만 하고, 조회 대상은 항상 로그인 사용자 본인
     @GetMapping("/mypage")
-    public ResponseEntity<User> getUserById(@RequestParam Integer userId) {
-        User user = userService.getUserById(userId);
+    public ResponseEntity<User> getUserById(@RequestParam(required = false) Integer userId) {
+        Integer currentUserId = SecurityUtil.getCurrentUserId();
+        if (currentUserId == null) {
+            throw new UnauthorizedException("로그인이 필요합니다.");
+        }
+        User user = userService.getUserById(currentUserId);
         if (user == null) {
             throw new UserNotFoundException("회원정보가 존재하지 않습니다.");
         }
@@ -176,7 +181,11 @@ public class UserController {
      */
     @DeleteMapping("/mypage/{userId}")
     public ResponseEntity<String> deleteMyPage(@PathVariable Integer userId) {
-        userService.deleteMyPage(userId);
+        Integer currentUserId = SecurityUtil.getCurrentUserId();
+        if (currentUserId == null || !currentUserId.equals(userId)) {
+            throw new UnauthorizedException("본인 계정만 탈퇴할 수 있습니다.");
+        }
+        userService.deleteMyPage(currentUserId);
         return ResponseEntity.ok("회원정보 삭제 완료");
     }
 

@@ -42,6 +42,11 @@ public class JwtAuthenticationFilter extends GenericFilter {
                 String tokenType = jwtTokenProvider.getTokenType(token);
 
                 if("changePw".equals(tokenType)) {
+                    // 비밀번호 변경 토큰은 비밀번호 변경 API에서만 인증으로 인정 (다른 API에서는 무시 → 미인증)
+                    if (!path.equals("/api/user/changePw")) {
+                        chain.doFilter(request, response);
+                        return;
+                    }
                     //비밀번호 변경 토큰이면 userId만 꺼내 인증 처리
                     Integer userId = jwtTokenProvider.getUserIdFromToken(token);
                     UsernamePasswordAuthenticationToken authentication =

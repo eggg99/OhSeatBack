@@ -44,11 +44,13 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // GET 전용 API (페이징, 조회용)
-                        .requestMatchers(HttpMethod.GET, "/api/cinesquare/**", "/api/boxoffice/**", "/api/event/**", "/api/notices/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/cinesquare/**", "/api/boxoffice/**", "/api/event/**", "/api/notices/**", "/api/rcmd/**").permitAll()
+
+                        // 좌석추천: 비로그인도 호출하는 POST (조회수 증가, 좋아요 - 비로그인 시 서비스에서 false 반환)
+                        .requestMatchers(HttpMethod.POST, "/api/rcmd/incrementViews/**", "/api/rcmd/post/like/**").permitAll()
 
                         // POST/PUT/DELETE 포함 모든 메서드 허용 API (로그인, 회원가입, 비밀번호 찾기 등)
                         .requestMatchers(
-                                "/api/rcmd/**",
                                 "/api/user/findPw",
                                 "/api/user/findEmail",
                                 "/api/user/check-nickname",
