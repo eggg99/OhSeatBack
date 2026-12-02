@@ -1,0 +1,22 @@
+package com.ohseat.ohseatback.domain.cinesquare.entity;
+
+import lombok.*;
+
+import java.time.LocalDateTime;
+
+@Getter
+@Setter
+@NoArgsConstructor
+public class CineSquare {
+    private Integer postId;
+    private Integer categoryId;
+    private String categoryName;    // notice, free, event ...
+    private String title;
+    private String content;
+    private Integer views;
+    private LocalDateTime createdAt;
+    private Integer authorId;
+    // 위치
+    private String city;
+    private String district;
+}
